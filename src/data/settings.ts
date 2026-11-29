@@ -33,3 +33,13 @@ export const CANCEL_REASON_LABELS: Record<string, string> = {
   shipping_disagreement: 'رفض سعر الشحن',
   other: 'سبب تاني',
 }
+
+// أسباب ما بعد الشحن — منفصلة عن أسباب الإلغاء قبل الشحن (ST-D5):
+// تُستخدم عند فشل التسليم والاسترجاع فقط، وتُسجَّل في سجل التغييرات
+export const POST_SHIPPING_REASON_LABELS: Record<string, string> = {
+  refused_at_door: 'رفض عند الباب',
+  damaged: 'تالف',
+  wrong_size: 'مقاس غلط',
+  wrong_item: 'منتج غلط',
+  other: 'سبب تاني',
+}

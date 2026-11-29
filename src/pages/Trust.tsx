@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { effectiveGovernorates, getStoreConfig } from '../data/admin'
 import {
   CANCEL_REASON_LABELS,
+  POST_SHIPPING_REASON_LABELS,
   REFUND_DAYS,
   STATUS_LABELS,
   STORE_HOURS,
@@ -153,6 +154,7 @@ export function OrderTimeline({ order }: { order: LocalOrder }) {
           الطلب {STATUS_LABELS[order.status]}
           {order.cancelReason ? ` — ${CANCEL_REASON_LABELS[order.cancelReason] ?? order.cancelReason}` : ''}
           {order.cancelNote ? ` — ${order.cancelNote}` : ''}
+          {order.deliveryReason ? ` — ${POST_SHIPPING_REASON_LABELS[order.deliveryReason] ?? order.deliveryReason}` : ''}
         </p>
       )}
       {order.trackingNumber && (

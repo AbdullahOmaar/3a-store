@@ -137,6 +137,8 @@ export interface TransitionOpts {
   contactAttempts?: number
   trackingNumber?: string
   shippingCompany?: string
+  linkedOrderNumber?: number // ST-D4: رقم الطلب الأصلي عند إلغاء «طلب مكرر»
+  postReasonCode?: string // ST-D5: سبب ما بعد الشحن (فشل تسليم / استرجاع)
 }
 
 export function transitionOrder(order: LocalOrder, to: string, opts: TransitionOpts = {}): string | null {
@@ -156,14 +158,31 @@ export function transitionOrder(order: LocalOrder, to: string, opts: TransitionO
     if (opts.reasonCode === 'no_answer' && (opts.contactAttempts ?? order.contactAttempts ?? 0) < 3) {
       return '«العميل مش بيرد» محتاجة 3 محاولات اتصال موثقة على الأقل'
     }
+    // ST-D4: «طلب مكرر» لازم يتربط برقم الطلب الأصلي
+    if (opts.reasonCode === 'duplicate' && (opts.linkedOrderNumber == null || !Number.isInteger(opts.linkedOrderNumber) || opts.linkedOrderNumber <= 0)) {
+      return 'اكتب رقم الطلب الأصلي'
+    }
+  }
+  // ST-D5: فشل التسليم والاسترجاع لازم لهم سبب من قايمة ما بعد الشحن
+  if (to === 'delivery_failed' || to === 'returned') {
+    if (!opts.postReasonCode) {
+      return to === 'delivery_failed' ? 'اختار سبب فشل التسليم الأول' : 'اختار سبب الاسترجاع الأول'
+    }
+    if (opts.postReasonCode === 'other' && (opts.reasonNote ?? '').trim().length < 10) {
+      return 'سبب «تاني» محتاج توضيح 10 حروف على الأقل'
+    }
   }
   if (opts.trackingNumber !== undefined) order.trackingNumber = opts.trackingNumber
   if (opts.shippingCompany !== undefined) order.shippingCompany = opts.shippingCompany
   if (opts.contactAttempts !== undefined) order.contactAttempts = opts.contactAttempts
   if (to === 'delivery_failed') order.deliveryAttempts = (order.deliveryAttempts ?? 0) + 1
+  if (to === 'delivery_failed' || to === 'returned') {
+    order.deliveryReason = opts.postReasonCode
+  }
   if (to === 'cancelled') {
     order.cancelReason = opts.reasonCode
     order.cancelNote = opts.reasonNote
+    if (opts.reasonCode === 'duplicate') order.duplicateOf = opts.linkedOrderNumber
     // استرجاع المخزون للإلغاء قبل الشحن — نفس سلوك التريجر
     if (['new', 'confirmed', 'preparing'].includes(from)) {
       for (const it of order.items) {
@@ -173,6 +192,10 @@ export function transitionOrder(order: LocalOrder, to: string, opts: TransitionO
     }
   }
   order.status = to
+  const histNote =
+    opts.reasonCode === 'duplicate' && opts.linkedOrderNumber
+      ? `مكرر من الطلب #${opts.linkedOrderNumber}`
+      : opts.reasonNote
   order.history = [
     ...order.history,
     {
@@ -180,8 +203,8 @@ export function transitionOrder(order: LocalOrder, to: string, opts: TransitionO
       to,
       at: new Date().toISOString(),
       actor: 'admin' as const,
-      reason: opts.reasonCode,
-      note: opts.reasonNote,
+      reason: opts.reasonCode ?? opts.postReasonCode,
+      note: histNote,
     },
   ]
   saveOrder(order)

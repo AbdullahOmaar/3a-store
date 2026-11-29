@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { categories, products } from '../data/sample'
-import { CANCEL_REASON_LABELS, STATUS_LABELS } from '../data/settings'
+import { CANCEL_REASON_LABELS, POST_SHIPPING_REASON_LABELS, STATUS_LABELS } from '../data/settings'
 import { ensureDemoOrder, formatDateTime, loadOrders, type LocalOrder } from '../lib/orders'
 import {
   ALLOWED,
@@ -119,6 +119,9 @@ export function AdminOrderDetailPage({ number }: { number: string }) {
   const [reason, setReason] = useState('')
   const [reasonNote, setReasonNote] = useState('')
   const [attempts, setAttempts] = useState(0)
+  const [linkedOrder, setLinkedOrder] = useState('') // ST-D4: رقم الطلب الأصلي
+  const [postReason, setPostReason] = useState('') // ST-D5: سبب ما بعد الشحن
+  const [postNote, setPostNote] = useState('')
   const [copied, setCopied] = useState(false)
   const order = loadOrders().find((o) => o.number === number)
 
@@ -138,6 +141,8 @@ export function AdminOrderDetailPage({ number }: { number: string }) {
     const err = transitionOrder(o, to, {
       trackingNumber: to === 'shipped' ? tracking || o.trackingNumber : undefined,
       shippingCompany: to === 'shipped' ? company || o.shippingCompany : undefined,
+      postReasonCode: to === 'delivery_failed' || to === 'returned' ? postReason || undefined : undefined,
+      reasonNote: to === 'delivery_failed' || to === 'returned' ? postNote : undefined,
     })
     setError(err)
     if (!err) refresh()
@@ -147,6 +152,7 @@ export function AdminOrderDetailPage({ number }: { number: string }) {
       reasonCode: reason || undefined,
       reasonNote,
       contactAttempts: attempts,
+      linkedOrderNumber: reason === 'duplicate' && linkedOrder ? Number(linkedOrder) : undefined,
     })
     setError(err)
     if (!err) {
@@ -172,6 +178,8 @@ export function AdminOrderDetailPage({ number }: { number: string }) {
       <p>
         <span className={`badge st-${o.status}`}>{STATUS_LABELS[o.status]}</span>{' '}
         <span className="hint">{formatDateTime(o.createdAt)}</span>
+        {o.duplicateOf ? <span className="hint"> — مكرر من الطلب <span dir="ltr">#{o.duplicateOf}</span></span> : ''}
+        {o.deliveryReason ? <span className="hint"> — سبب ما بعد الشحن: {POST_SHIPPING_REASON_LABELS[o.deliveryReason] ?? o.deliveryReason}</span> : ''}
       </p>
       <h2>المنتجات (أسعار متجمّدة وقت الطلب)</h2>
       {o.items.map((i, idx) => (
@@ -226,6 +234,23 @@ export function AdminOrderDetailPage({ number }: { number: string }) {
               <input placeholder="شركة الشحن" value={company} onChange={(e) => setCompany(e.target.value)} aria-label="شركة الشحن" />
             </div>
           )}
+          {(next.includes('delivery_failed') || next.includes('returned')) && (
+            <div className="form-grid">
+              <label>سبب فشل التسليم / الاسترجاع (إلزامي)
+                <select aria-label="سبب فشل التسليم / الاسترجاع" value={postReason} onChange={(e) => setPostReason(e.target.value)}>
+                  <option value="">اختار السبب…</option>
+                  {Object.entries(POST_SHIPPING_REASON_LABELS).map(([k, v]) => (
+                    <option key={k} value={k}>{v}</option>
+                  ))}
+                </select>
+              </label>
+              {postReason === 'other' && (
+                <label>توضيح (إلزامي مع «سبب تاني» — ١٠ حروف على الأقل)
+                  <textarea value={postNote} onChange={(e) => setPostNote(e.target.value)} rows={2} />
+                </label>
+              )}
+            </div>
+          )}
           <div className="btn-row">
             {next.filter((s) => s !== 'cancelled').map((to) => (
               <button key={to} type="button" className="cta-btn" disabled={gated(to)} onClick={() => doTransition(to)}>
@@ -258,6 +283,11 @@ export function AdminOrderDetailPage({ number }: { number: string }) {
                 <input type="number" min={0} value={attempts} onChange={(e) => setAttempts(Number(e.target.value))} />
               </label>
             )}
+            {reason === 'duplicate' && (
+              <label>رقم الطلب الأصلي (إلزامي)
+                <input type="number" min={1} value={linkedOrder} onChange={(e) => setLinkedOrder(e.target.value)} placeholder="مثال: 8001" aria-label="رقم الطلب الأصلي" />
+              </label>
+            )}
             <label>توضيح (إلزامي مع «سبب تاني» — ١٠ حروف على الأقل)
               <textarea value={reasonNote} onChange={(e) => setReasonNote(e.target.value)} rows={3} />
             </label>
@@ -274,7 +304,7 @@ export function AdminOrderDetailPage({ number }: { number: string }) {
       {[...o.history].reverse().map((h, i) => (
         <div key={i} className="order-card">
           {h.from ? `${STATUS_LABELS[h.from] ?? h.from} ← ` : ''}{STATUS_LABELS[h.to] ?? h.to}
-          <span className="hint"> — {formatDateTime(h.at)}{h.note ? ` — ${h.note}` : ''}{h.reason ? ` — السبب: ${CANCEL_REASON_LABELS[h.reason] ?? h.reason}` : ''}</span>
+          <span className="hint"> — {formatDateTime(h.at)}{h.note ? ` — ${h.note}` : ''}{h.reason ? ` — السبب: ${CANCEL_REASON_LABELS[h.reason] ?? POST_SHIPPING_REASON_LABELS[h.reason] ?? h.reason}` : ''}</span>
         </div>
       ))}
     </AdminShell>

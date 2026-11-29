@@ -86,12 +86,11 @@ with sync_playwright() as p:
             "trackingNumber": "TRK-8002", "deliveryAttempts": 0,
         })
         open_detail(page, 8002)
+        page.locator("select[aria-label='سبب فشل التسليم / الاسترجاع']").select_option("refused_at_door")
         page.locator("button", has_text="فشل التسليم").first.click()
         page.wait_for_timeout(400)
         page.locator("button", has_text="اتشحن").first.click()
         page.wait_for_timeout(400)
-        body = page.locator("body").inner_text()
-        first_reship = "اتشحن" in body or "مشحون" in body
         page.locator("button", has_text="فشل التسليم").first.click()
         page.wait_for_timeout(400)
         page.locator("button", has_text="اتشحن").first.click()
@@ -103,6 +102,21 @@ with sync_playwright() as p:
     except Exception as e:
         check("سقف فشل التسليم: محاولتان بس", False, str(e)[:120])
 
+    # G2-2b — فشل التسليم بلا سبب مرفوض
+    try:
+        inject_order(page, 8005, "shipped", {
+            "confirmedWithCustomer": True, "confirmationChannel": "whatsapp",
+            "trackingNumber": "TRK-8005", "deliveryAttempts": 0,
+        })
+        open_detail(page, 8005)
+        page.locator("button", has_text="فشل التسليم").first.click()
+        page.wait_for_timeout(400)
+        body = page.locator("body").inner_text()
+        check("فشل التسليم بلا سبب مرفوض برسالة «اختار سبب فشل التسليم الأول»",
+              "اختار سبب فشل التسليم الأول" in body)
+    except Exception as e:
+        check("فشل التسليم بلا سبب مرفوض برسالة «اختار سبب فشل التسليم الأول»", False, str(e)[:120])
+
     # G2-3 — إلغاء «طلب مكرر»: هل فيه ربط برقم الطلب الأصلي؟
     try:
         inject_order(page, 8003, "new")
@@ -111,9 +125,20 @@ with sync_playwright() as p:
         page.locator(".modal select").select_option("duplicate")
         page.wait_for_timeout(300)
         modal = page.locator(".modal").inner_text()
-        has_link = "الأصلي" in modal or "رقم الطلب الأصلي" in modal
-        check("إلغاء «طلب مكرر» بيتربط برقم الطلب الأصلي في المودال",
+        has_link = "رقم الطلب الأصلي" in modal
+        check("إلغاء «طلب مكرر» بيعرض حقل «رقم الطلب الأصلي» في المودال",
               has_link, modal[:120].replace("\n", " "))
+        page.locator("button", has_text="أكّد الإلغاء").first.click()
+        page.wait_for_timeout(400)
+        body = page.locator("body").inner_text()
+        check("إلغاء «طلب مكرر» بلا رقم أصلي مرفوض برسالة «اكتب رقم الطلب الأصلي»",
+              "اكتب رقم الطلب الأصلي" in body)
+        page.locator(".modal input[aria-label='رقم الطلب الأصلي']").fill("8001")
+        page.locator("button", has_text="أكّد الإلغاء").first.click()
+        page.wait_for_timeout(500)
+        body = page.locator("body").inner_text()
+        check("إلغاء «طلب مكرر» برقم أصلي بينجح والرابط «مكرر من الطلب #8001» ظاهر في السجل",
+              "ملغي" in body and "مكرر من الطلب #8001" in body, body[:100].replace("\n", " "))
     except Exception as e:
         check("إلغاء «طلب مكرر» بيتربط برقم الطلب الأصلي في المودال", False, str(e)[:120])
 
@@ -124,10 +149,17 @@ with sync_playwright() as p:
             "trackingNumber": "TRK-8004",
         })
         open_detail(page, 8004)
+        sel = page.locator("select[aria-label='سبب فشل التسليم / الاسترجاع']")
+        opts = sel.locator("option").all_inner_texts()
+        has_post = ("رفض عند الباب" in opts and "تالف" in opts and "مقاس غلط" in opts)
+        check("قايمة أسباب ما بعد الشحن فيها (رفض عند الباب/تالف/مقاس غلط)",
+              has_post, " | ".join(opts))
+        sel.select_option("refused_at_door")
+        page.locator("button", has_text="فشل التسليم").first.click()
+        page.wait_for_timeout(500)
         body = page.locator("body").inner_text()
-        has_post = ("رفض عند الباب" in body or "تالف" in body or "مقاس غلط" in body)
-        check("أسباب ما بعد الشحن منفصلة (رفض عند الباب/تالف/مقاس غلط) موجودة",
-              has_post, body[:100].replace("\n", " "))
+        check("فشل التسليم بسبب «رفض عند الباب» بيتسجل في سجل التغييرات",
+              "فشل التسليم" in body and "رفض عند الباب" in body, body[:100].replace("\n", " "))
     except Exception as e:
         check("أسباب ما بعد الشحن منفصلة موجودة", False, str(e)[:120])
 

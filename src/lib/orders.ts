@@ -29,6 +29,8 @@ export interface LocalOrder {
   deliveryAttempts?: number
   cancelReason?: string
   cancelNote?: string
+  duplicateOf?: number // ST-D4: رقم الطلب الأصلي عند إلغاء «طلب مكرر»
+  deliveryReason?: string // ST-D5: سبب ما بعد الشحن (فشل تسليم / استرجاع)
   createdAt: string
   history: OrderHistoryEntry[]
 }
