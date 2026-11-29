@@ -1,0 +1,56 @@
+[
+ {
+  "profile": "3G منتظم (1.6Mbps/150ms)",
+  "page": "الرئيسية",
+  "dcl": 1129,
+  "load": 1129,
+  "fcp": null,
+  "transferKB": 1,
+  "within5s": true
+ },
+ {
+  "profile": "3G منتظم (1.6Mbps/150ms)",
+  "page": "صفحة منتج",
+  "dcl": 415,
+  "load": 417,
+  "fcp": 620,
+  "transferKB": 1,
+  "within5s": true
+ },
+ {
+  "profile": "3G منتظم (1.6Mbps/150ms)",
+  "page": "قسم رجالي (21 منتجًا)",
+  "dcl": 364,
+  "load": 365,
+  "fcp": 396,
+  "transferKB": 1,
+  "within5s": true
+ },
+ {
+  "profile": "3G بطيء (400Kbps/400ms)",
+  "page": "الرئيسية",
+  "dcl": 3062,
+  "load": 3062,
+  "fcp": 3216,
+  "transferKB": 1,
+  "within5s": true
+ },
+ {
+  "profile": "3G بطيء (400Kbps/400ms)",
+  "page": "صفحة منتج",
+  "dcl": 935,
+  "load": 935,
+  "fcp": 996,
+  "transferKB": 1,
+  "within5s": true
+ },
+ {
+  "profile": "3G بطيء (400Kbps/400ms)",
+  "page": "قسم رجالي (21 منتجًا)",
+  "dcl": 962,
+  "load": 964,
+  "fcp": 1004,
+  "transferKB": 1,
+  "within5s": true
+ }
+]
