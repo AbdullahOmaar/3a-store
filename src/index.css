@@ -265,6 +265,8 @@ a.logo { color: var(--ink); text-decoration: none; margin-inline-end: auto; }
 .variant-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #f3f4f6; flex-wrap: wrap; }
 .variant-row input { width: 90px; padding: 8px; border: 1px solid #d1d5db; border-radius: 8px; font: inherit; }
 .stock-out { color: #b91c1c; font-weight: 700; }
+.sold-out-badge { display: inline-block; background: #b91c1c; color: #fff; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; vertical-align: middle; }
+.sold-out-line { opacity: .75; }
 .stock-low { color: #b45309; font-weight: 700; }
 .danger-btn { background: #b91c1c; color: #fff; border: 0; border-radius: 10px; padding: 10px 16px; font: inherit; cursor: pointer; min-height: 44px; }
 .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: flex-end; justify-content: center; z-index: 60; }

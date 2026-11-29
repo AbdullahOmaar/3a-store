@@ -79,9 +79,14 @@ export default function CheckoutPage() {
       firstBad?.scrollIntoView({ behavior: 'smooth', block: 'center' })
       return
     }
+    // سطور نفدت ما تدخلش الطلب — ولو كل السلة نفدت يتوقف الإرسال برسالة واضحة (ST-D3)
+    if (cart.availableItems.length === 0) {
+      setCouponError('كل المنتجات اللي في سلتك نفدت — احذفها واختار غيرها')
+      return
+    }
     // إعادة تحقق الكود بالموبايل قبل الإنشاء — حد الاستخدام لكل عميل بيتفحص هنا
     if (cart.couponCode) {
-      const r = validateCoupon(cart.couponCode, cart.subtotal, cart.items.map((i) => i.slug), cleanEgyptPhone(form.phone))
+      const r = validateCoupon(cart.couponCode, cart.subtotal, cart.availableItems.map((i) => i.slug), cleanEgyptPhone(form.phone))
       if (!r.ok) {
         setCouponError(r.error)
         document.querySelector('.coupon-field')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -102,7 +107,7 @@ export default function CheckoutPage() {
     const createdAt = new Date().toISOString()
     const order = {
       number,
-      items: cart.items.map((i) => ({
+      items: cart.availableItems.map((i) => ({
         slug: i.slug, name: i.name, emoji: i.emoji, size: i.size, color: i.color, price: i.price, qty: i.qty,
       })),
       form: {
@@ -168,16 +173,22 @@ export default function CheckoutPage() {
       <h1 className="page-title">إتمام الطلب</h1>
 
       <section className="summary-box">
-        {cart.items.map((i) => (
-          <div className="cart-line" key={i.key}>
-            <span aria-hidden>{i.emoji}</span>
-            <div className="cart-line-main">
-              <div>{i.name}</div>
-              <div className="hint">مقاس {i.size} • {i.color} • <span dir="ltr">×{i.qty}</span></div>
+        {cart.items.map((i) => {
+          const soldOut = cart.isSoldOut(i.key)
+          return (
+            <div className={`cart-line${soldOut ? ' sold-out-line' : ''}`} key={i.key}>
+              <span aria-hidden>{i.emoji}</span>
+              <div className="cart-line-main">
+                <div>{i.name} {soldOut && <span className="sold-out-badge">نفد</span>}</div>
+                <div className="hint">مقاس {i.size} • {i.color} • <span dir="ltr">×{i.qty}</span></div>
+              </div>
+              <span dir="ltr">{soldOut ? '—' : `${i.price * i.qty} ج.م`}</span>
             </div>
-            <span dir="ltr">{i.price * i.qty} ج.م</span>
-          </div>
-        ))}
+          )
+        })}
+        {cart.items.some((i) => cart.isSoldOut(i.key)) && (
+          <p className="hint">سطور «نفد» مش محسوبة في الإجمالي — احذفها أو اطلب غيرها.</p>
+        )}
         <div className="sum-row"><span>الإجمالي الفرعي</span><span dir="ltr">{cart.subtotal} ج.م</span></div>
         <CouponField />
         {cart.couponDiscount > 0 && (

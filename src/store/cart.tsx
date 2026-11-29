@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { validateCoupon } from '../data/coupons'
+import { stockValue } from '../data/admin'
 
 export interface CartItem {
   key: string // productSlug + size + color — سطر واحد لكل متغير (حزمة 2)
@@ -20,6 +21,10 @@ interface CartCtx {
   remove: (key: string) => void
   subtotal: number
   count: number
+  // سطور نفدت: المخزون الحي من مخزن اللوحة (ST-D3) — السطر النافد بيتميّز
+  // وبيستبعد من الإجمالي والخصم، من غير ما يتمسح من السلة (حزمة 2)
+  isSoldOut: (key: string) => boolean
+  availableItems: CartItem[]
   open: boolean
   setOpen: (v: boolean) => void
   // الكوبون — كود واحد بس لكل طلب، والخصم على إجمالي المنتجات بس مش الشحن (حزمة P1-أ)
@@ -72,9 +77,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setOpen(true)
   }
 
+  // المخزون الحي للسطر: قيمة مخزن اللوحة إن وُجدت، وإلا مخزون بيانات العرض وقت الإضافة
+  const liveStock = (item: CartItem) => stockValue(item.slug, item.size, item.color, item.max)
+  const isSoldOut = (key: string) => {
+    const item = items.find((i) => i.key === key)
+    return item ? liveStock(item) <= 0 : false
+  }
+  const availableItems = useMemo(() => items.filter((i) => liveStock(i) > 0), [items])
+
   const setQty: CartCtx['setQty'] = (key, qty) => {
     const item = items.find((i) => i.key === key)
     if (!item) return null
+    if (qty > item.qty && liveStock(item) <= 0) return 'المقاس ده خلص من لحظات، اختار مقاس تاني'
     if (qty > item.max) return 'ده كل المتاح من المقاس ده دلوقتي'
     setItems((prev) =>
       qty < 1 ? prev.filter((i) => i.key !== key) : prev.map((i) => (i.key === key ? { ...i, qty } : i)),
@@ -83,18 +97,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }
 
   const remove = (key: string) => setItems((prev) => prev.filter((i) => i.key !== key))
-  const subtotal = useMemo(() => items.reduce((a, i) => a + i.price * i.qty, 0), [items])
+  // الإجمالي الفرعي على السطور المتاحة بس — النافد مستبعد (ST-D3)
+  const subtotal = useMemo(() => availableItems.reduce((a, i) => a + i.price * i.qty, 0), [availableItems])
   const count = useMemo(() => items.reduce((a, i) => a + i.qty, 0), [items])
 
   // الخصم بيتحسب من جديد كل مرة من الكود المخزن — لو السلة اتغيرت وبقى الكود مش صالح، الخصم بيبقى صفر
   const couponDiscount = useMemo(() => {
     if (!couponCode) return 0
-    const r = validateCoupon(couponCode, subtotal, items.map((i) => i.slug))
+    const r = validateCoupon(couponCode, subtotal, availableItems.map((i) => i.slug))
     return r.ok ? r.discount : 0
-  }, [couponCode, subtotal, items])
+  }, [couponCode, subtotal, availableItems])
 
   const applyCoupon = (code: string): string | null => {
-    const r = validateCoupon(code, subtotal, items.map((i) => i.slug))
+    const r = validateCoupon(code, subtotal, availableItems.map((i) => i.slug))
     if (!r.ok) return r.error
     setCouponCode(r.coupon.code)
     return null
@@ -106,7 +121,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <Ctx.Provider value={{ items, add, setQty, remove, subtotal, count, open, setOpen, couponCode, couponDiscount, applyCoupon, removeCoupon, clearCart }}>
+    <Ctx.Provider value={{ items, add, setQty, remove, subtotal, count, open, setOpen, couponCode, couponDiscount, applyCoupon, removeCoupon, clearCart, isSoldOut, availableItems }}>
       {children}
     </Ctx.Provider>
   )

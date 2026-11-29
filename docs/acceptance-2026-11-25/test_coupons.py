@@ -2,7 +2,7 @@
 import json, os
 from playwright.sync_api import sync_playwright
 
-BASE = "http://localhost:4173"
+BASE = "http://[::1]:4179"
 OUT = "/home/hatch/workspace/3a-store/docs/acceptance-2026-11-25"
 results = []
 

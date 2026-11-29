@@ -21,25 +21,31 @@ export default function CartDrawer() {
           </div>
         ) : (
           <>
-            {cart.items.map((i) => (
-              <div className="cart-line" key={i.key}>
-                <span aria-hidden>{i.emoji}</span>
-                <div className="cart-line-main">
-                  <div>{i.name}</div>
-                  <div className="hint">مقاس {i.size} • {i.color}</div>
-                  <div className="qty-row small">
-                    <button type="button" className="tool-btn"
-                      onClick={() => setMsg(cart.setQty(i.key, i.qty - 1))}>−</button>
-                    <span dir="ltr">{i.qty}</span>
-                    <button type="button" className="tool-btn"
-                      onClick={() => setMsg(cart.setQty(i.key, i.qty + 1))}>+</button>
-                    <button type="button" className="link-btn danger" onClick={() => cart.remove(i.key)}>حذف</button>
+            {cart.items.map((i) => {
+              const soldOut = cart.isSoldOut(i.key)
+              return (
+                <div className={`cart-line${soldOut ? ' sold-out-line' : ''}`} key={i.key}>
+                  <span aria-hidden>{i.emoji}</span>
+                  <div className="cart-line-main">
+                    <div>{i.name} {soldOut && <span className="sold-out-badge">نفد</span>}</div>
+                    <div className="hint">مقاس {i.size} • {i.color}</div>
+                    <div className="qty-row small">
+                      <button type="button" className="tool-btn"
+                        onClick={() => setMsg(cart.setQty(i.key, i.qty - 1))}>−</button>
+                      <span dir="ltr">{i.qty}</span>
+                      <button type="button" className="tool-btn" disabled={soldOut}
+                        onClick={() => setMsg(cart.setQty(i.key, i.qty + 1))}>+</button>
+                      <button type="button" className="link-btn danger" onClick={() => cart.remove(i.key)}>حذف</button>
+                    </div>
                   </div>
+                  <span dir="ltr">{soldOut ? '—' : `${i.price * i.qty} ج.م`}</span>
                 </div>
-                <span dir="ltr">{i.price * i.qty} ج.م</span>
-              </div>
-            ))}
+              )
+            })}
             {msg && <div className="f-error">{msg}</div>}
+            {cart.items.some((i) => cart.isSoldOut(i.key)) && (
+              <p className="hint">سطور «نفد» مش محسوبة في الإجمالي — احذفها أو اطلب غيرها.</p>
+            )}
             <div className="cart-total">
               الإجمالي الفرعي: <strong dir="ltr">{cart.subtotal} ج.م</strong>
             </div>

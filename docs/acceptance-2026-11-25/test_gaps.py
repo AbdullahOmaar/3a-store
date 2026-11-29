@@ -153,7 +153,8 @@ with sync_playwright() as p:
         page.locator("button", has_text="السلة").first.click()
         page.wait_for_timeout(400)
         drawer = page.locator(".drawer.cart").inner_text()
-        check("سطر منتج نفد بيتميّز «نفد» وبيستبعد من إجمالي السلة", "نفد" in drawer, drawer[:100].replace("\n", " "))
+        check("سطر منتج نفد بيتميّز «نفد» وبيستبعد من إجمالي السلة",
+              "نفد" in drawer and "الإجمالي الفرعي: 0 ج.م" in drawer, drawer[:160].replace("\n", " "))
     except Exception as e:
         check("سطر منتج نفد بيتميّز «نفد» وبيستبعد من إجمالي السلة", False, str(e)[:120])
 
