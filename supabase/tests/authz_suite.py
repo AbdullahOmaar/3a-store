@@ -12,7 +12,8 @@ import sys
 import urllib.request
 import urllib.error
 
-sys.path.insert(0, "/home/hatch/workspace/custom-connectors/custom.supabase/bin")
+BIN = sys.argv[2] if len(sys.argv) > 2 else "/home/hatch/workspace/custom-connectors/custom.supabase/bin"
+sys.path.insert(0, BIN)
 from supabase_api import call as mgmt
 
 REF = sys.argv[1] if len(sys.argv) > 1 else ""
