@@ -62,6 +62,10 @@ after insert on public.orders
 for each row execute function public.enqueue_order_notification();
 
 -- إرسال اللي في الطابور. بيرجع عدد اللي اتبعت. لو مفيش توكن/شات، مفيش إرسال.
+
+-- الرسالة بتتبني وقت الإرسال، فالعمود لازم يقبل NULL
+alter table public.notification_outbox alter column message drop not null;
+
 create or replace function public.notify_pending()
 returns int language plpgsql security definer set search_path = public as $$
 declare
