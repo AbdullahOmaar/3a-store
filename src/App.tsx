@@ -58,6 +58,10 @@ function Shell() {
 
   return (
     <div className="page">
+      {/* بانر الديمو: بيفضل ظاهر لحد ما المنتجات الحقيقية تيجي من عبّودي ويوسف */}
+      <div className="demo-banner" dir="rtl" role="status">
+        نسخة تجريبية — المنتجات والأسعار هنا بيانات ديمو مش منتجات حقيقية، وأي طلب عليها للاختبار بس.
+      </div>
       <header className="header">
         <div className="header-row">
           <a className="logo" href="/">المتجر</a>

@@ -275,3 +275,14 @@ a.logo { color: var(--ink); text-decoration: none; margin-inline-end: auto; }
 .modal select, .modal input, .modal textarea { width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; font: inherit; box-sizing: border-box; margin-top: 4px; }
 .err { color: #b91c1c; }
 .order-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+/* بانر وضع الديمو — ظاهر فوق كل الصفحات لحد ما المنتجات الحقيقية تيجي */
+.demo-banner {
+  background: #fde68a;
+  color: #78350f;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  text-align: center;
+  padding: 8px 12px;
+  border-bottom: 1px solid #f59e0b;
+}
