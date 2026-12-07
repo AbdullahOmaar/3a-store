@@ -12,6 +12,7 @@ import AbandonedPage from './pages/Abandoned'
 import ReviewsAdminPage from './pages/Reviews'
 import { AdminHomePage, AdminOrderDetailPage, AdminOrdersPage, AdminProductsPage, AdminSettingsPage } from './pages/Admin'
 import VersionLine from './components/VersionLine'
+import AdminGate from './components/AdminGate'
 
 function Shell() {
   const cart = useCart()
@@ -51,6 +52,9 @@ function Shell() {
         <a className="cta" href="/">ارجع للرئيسية</a>
       </main>
     )
+
+  // بوابة الأدمن على كل مسارات /admin (Supabase Auth + profiles.role = 'admin')
+  if (path.startsWith('/admin')) page = <AdminGate>{page}</AdminGate>
 
   return (
     <div className="page">

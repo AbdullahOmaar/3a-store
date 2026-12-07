@@ -116,12 +116,6 @@ export function formatDateTime(iso: string): string {
 // الطلب بيتحفظ على جهاز العميل بس، ومحدش في المتجر بيوصله. لحد ما الربط بالخادم
 // (create_order في 0002_server_logic) يتنفذ، الطريق الوحيد إن العميل يبعت الطلب
 // على واتساب المتجر برسالة جاهزة — عشان الطلب يوصل لحد يقدر يشحنه فعلًا.
-export const PLACEHOLDER_WHATSAPP = '201001234567'
-
-export function isPlaceholderWhatsApp(number: string): boolean {
-  return number.replace(/\D/g, '') === PLACEHOLDER_WHATSAPP
-}
-
 export function orderHandoffMessage(o: LocalOrder): string {
   const lines: string[] = [
     `طلب جديد #${o.number}`,
@@ -141,7 +135,3 @@ export function orderHandoffMessage(o: LocalOrder): string {
   return lines.join('\n')
 }
 
-export function whatsappOrderHref(number: string, o: LocalOrder): string {
-  const digits = number.replace(/\D/g, '')
-  return `https://wa.me/${digits}?text=${encodeURIComponent(orderHandoffMessage(o))}`
-}

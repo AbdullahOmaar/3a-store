@@ -11,9 +11,12 @@ import {
 } from '../data/settings'
 import { cleanEgyptPhone, egyptPhoneError } from '../lib/arabic'
 import { findOrderForTracking, formatDateTime, loadOrders, type LocalOrder } from '../lib/orders'
+import { storeWhatsAppHref } from '../lib/whatsapp'
 
+// زرار الواتساب بيظهر بس لو فيه رقم حقيقي متظبط — غير كده مفيش زرار أصلًا
 function WhatsAppButton({ label, message }: { label: string; message?: string }) {
-  const href = `https://wa.me/${getStoreConfig().whatsapp}${message ? `?text=${encodeURIComponent(message)}` : ''}`
+  const href = storeWhatsAppHref(getStoreConfig().whatsapp, message)
+  if (!href) return null
   return (
     <a className="cta-btn" href={href} target="_blank" rel="noreferrer">{label}</a>
   )
