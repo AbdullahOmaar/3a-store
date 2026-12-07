@@ -10,7 +10,7 @@ create table if not exists public.notification_outbox (
   id uuid primary key default gen_random_uuid(),
   kind text not null,
   order_id uuid references public.orders (id) on delete cascade,
-  message text not null,
+  message text,
   created_at timestamptz not null default now(),
   sent_at timestamptz,
   attempts int not null default 0,
@@ -46,11 +46,13 @@ returns text language sql stable as $$
   );
 $$;
 
+-- التريجر بيسجّل الطلب في الطابور من غير ما يبني الرسالة: التريجر بيشتغل قبل
+-- سطور الطلب (order_items) ما تتكتب، فلو بنينا الرسالة هنا هتطلع من غير منتجات.
 create or replace function public.enqueue_order_notification()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
-  insert into public.notification_outbox (kind, order_id, message)
-  values ('order_new', new.id, public.order_notify_message(new));
+  insert into public.notification_outbox (kind, order_id)
+  values ('order_new', new.id);
   return new;
 end $$;
 
@@ -77,9 +79,16 @@ begin
     order by created_at
     limit 20
   loop
+    -- الرسالة بتتبني وقت الإرسال (بعد ما سطور الطلب تكون اتكتبت)
+    if r.message is null and r.order_id is not null then
+      update public.notification_outbox
+        set message = (select public.order_notify_message(o) from public.orders o where o.id = r.order_id)
+        where id = r.id
+        returning * into r;
+    end if;
     perform net.http_post(
       url := 'https://api.telegram.org/bot' || cfg.telegram_token || '/sendMessage',
-      body := jsonb_build_object('chat_id', cfg.telegram_chat, 'text', r.message),
+      body := jsonb_build_object('chat_id', cfg.telegram_chat, 'text', coalesce(r.message, 'طلب جديد')),
       headers := '{"Content-Type": "application/json"}'::jsonb
     );
     update public.notification_outbox
