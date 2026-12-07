@@ -4,6 +4,7 @@ import { cleanEgyptPhone, egyptPhoneError } from '../lib/arabic'
 import { effectiveGovernorates, getStoreConfig } from '../data/admin'
 import { recordCouponUse, validateCoupon } from '../data/coupons'
 import CouponField from '../components/CouponField'
+import { serverConfigured, submitOrderToServer } from '../lib/orderSubmit'
 
 interface FormState {
   name: string
@@ -71,7 +72,7 @@ export default function CheckoutPage() {
     return Object.keys(e).length === 0
   }
 
-  const submit = () => {
+  const submit = async () => {
     if (sending) return
     if (cart.items.length === 0) return
     if (!validate()) {
@@ -95,7 +96,32 @@ export default function CheckoutPage() {
     }
     setCouponError(null)
     setSending(true)
-    // محاكاة إنشاء الطلب محليًا لحد ربط الخادم — نفس مفتاح الإرسال = نفس رقم الطلب
+    // المسار الحقيقي: الطلب بيتعمل على القاعدة (create_order بتحسب الأسعار والشحن
+    // وتخصم المخزون)، ومفيش أي وعد للعميل قبل ما السيرفر يرجع رقم طلب.
+    if (serverConfigured()) {
+      const res = await submitOrderToServer({
+        items: cart.availableItems,
+        fullName: form.name,
+        phone: cleanEgyptPhone(form.phone),
+        phoneAlt: form.phoneAlt ? cleanEgyptPhone(form.phoneAlt) : undefined,
+        governorate: form.gov,
+        city: form.city,
+        address: form.address,
+        landmark: form.landmark,
+        notes: form.notes,
+        couponCode: cart.couponCode,
+        idempotencyKey: idempotencyKey.current,
+      })
+      setSending(false)
+      if (!res.ok) {
+        setCouponError(res.error)
+        return
+      }
+      setDone({ number: res.number, total: res.total ?? total })
+      cart.clearCart()
+      return
+    }
+    // وضع ديمو (مفيش قاعدة متوصلة): الطلب محلي على الجهاز بس — والشاشة بتقول كده صريح
     const savedKey = localStorage.getItem('3a-store-order-key')
     const savedNumber = localStorage.getItem('3a-store-order-number')
     const number =
@@ -141,13 +167,19 @@ export default function CheckoutPage() {
   }
 
   if (done) {
+    const savedLocally = !serverConfigured()
     return (
       <main className="empty">
-        <h1 className="page-title">اتعمل طلبك ✅</h1>
+        <h1 className="page-title">الطلب اتسجّل ✅</h1>
         <p>رقم الطلب: <strong dir="ltr">#{done.number}</strong></p>
         <p>
           الإجمالي المطلوب كاش عند الاستلام: <strong dir="ltr">{done.total} ج.م</strong>
         </p>
+        {savedLocally && (
+          <p className="f-error">
+            وضع ديمو: مفيش قاعدة بيانات متوصلة، فالطلب ده محفوظ على المتصفح ده بس ومش هيوصل للمتجر.
+          </p>
+        )}
         <p className="hint">
           هنكلّمك على واتساب/تليفونك نأكد الطلب قبل الشحن، والدفع كاش عند الاستلام.
         </p>

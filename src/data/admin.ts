@@ -21,7 +21,7 @@ export interface StoreConfig {
 export function getStoreConfig(): StoreConfig {
   const base: StoreConfig = {
     threshold: 1000,
-    whatsapp: '201001234567',
+    whatsapp: '00',
     returnDays: 14,
     confirmationMessage: 'هنأكد طلبك تليفونيًا/واتساب قبل الشحن، والدفع كاش عند الاستلام',
     fees: {},

@@ -5,7 +5,7 @@
 export const RETURN_DAYS = 14
 export const REFUND_DAYS = 5
 // رقم واتساب المتجر بصيغة دولية من غير + — قيمة بداية، الأدمن بيظبطها من الإعدادات
-export const STORE_WHATSAPP = '201001234567'
+export const STORE_WHATSAPP = '00'
 export const STORE_HOURS = 'بنرد من ١٠ الصبح لـ١٠ بالليل'
 
 export const STATUS_LABELS: Record<string, string> = {

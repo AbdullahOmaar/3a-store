@@ -111,3 +111,27 @@ export function findOrderForTracking(number: string, phone: string): LocalOrder 
 export function formatDateTime(iso: string): string {
   return new Date(iso).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' })
 }
+
+// ---------- تسليم الطلب للمتجر (واتساب) ----------
+// الطلب بيتحفظ على جهاز العميل بس، ومحدش في المتجر بيوصله. لحد ما الربط بالخادم
+// (create_order في 0002_server_logic) يتنفذ، الطريق الوحيد إن العميل يبعت الطلب
+// على واتساب المتجر برسالة جاهزة — عشان الطلب يوصل لحد يقدر يشحنه فعلًا.
+export function orderHandoffMessage(o: LocalOrder): string {
+  const lines: string[] = [
+    `طلب جديد #${o.number}`,
+    ...o.items.map(
+      (i) => `• ${i.name} — مقاس ${i.size} / ${i.color} — ×${i.qty} = ${i.price * i.qty} ج.م`,
+    ),
+    `الإجمالي الفرعي: ${o.subtotal} ج.م`,
+  ]
+  if (o.discount && o.discount > 0) lines.push(`خصم${o.couponCode ? ` (${o.couponCode})` : ''}: ${o.discount} ج.م`)
+  lines.push(`الشحن: ${o.shipping === 0 ? 'مجاني' : `${o.shipping} ج.م`}`)
+  lines.push(`الإجمالي: ${o.total} ج.م — دفع عند الاستلام`)
+  lines.push('')
+  lines.push(`الاسم: ${o.form.full_name}`)
+  lines.push(`الموبايل: ${o.form.phone}`)
+  lines.push(`العنوان: ${o.form.governorate} — ${o.form.city} — ${o.form.address}`)
+  if (o.form.notes) lines.push(`ملاحظات: ${o.form.notes}`)
+  return lines.join('\n')
+}
+
