@@ -278,11 +278,26 @@ a.logo { color: var(--ink); text-decoration: none; margin-inline-end: auto; }
 
 /* بانر وضع الديمو — ظاهر فوق كل الصفحات لحد ما المنتجات الحقيقية تيجي */
 .demo-banner {
-  background: #fde68a;
-  color: #78350f;
-  font-size: 0.8rem;
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: #fbbf24;
+  color: #451a03;
+  font-size: 0.82rem;
+  font-weight: 700;
   line-height: 1.5;
   text-align: center;
   padding: 8px 12px;
-  border-bottom: 1px solid #f59e0b;
+  border-bottom: 2px solid #92400e;
+}
+
+.demo-chip {
+  display: inline-block;
+  background: #fbbf24;
+  color: #451a03;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  padding: 1px 8px;
+  vertical-align: middle;
+  margin-inline-start: 4px;
 }

@@ -64,7 +64,7 @@ function Shell() {
       </div>
       <header className="header">
         <div className="header-row">
-          <a className="logo" href="/">المتجر</a>
+          <a className="logo" href="/">المتجر <span className="demo-chip">تجريبي</span></a>
           <button className="cart-btn" type="button" onClick={() => cart.setOpen(true)}>
             السلة <span className="cart-count" dir="ltr">{cart.count}</span>
           </button>
