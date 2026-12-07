@@ -4,6 +4,7 @@ import { cleanEgyptPhone, egyptPhoneError } from '../lib/arabic'
 import { effectiveGovernorates, getStoreConfig } from '../data/admin'
 import { recordCouponUse, validateCoupon } from '../data/coupons'
 import CouponField from '../components/CouponField'
+import { isPlaceholderWhatsApp, whatsappOrderHref, type LocalOrder } from '../lib/orders'
 
 interface FormState {
   name: string
@@ -141,6 +142,17 @@ export default function CheckoutPage() {
   }
 
   if (done) {
+    // الطلب محفوظ على الجهاز بس — لازم يتبعت للمتجر برسالة واتساب جاهزة
+    // (الشاشة دي هي آخر خطوة في طريق البيع، ولو مفيش تسليم هنا الطلب بيضيع)
+    let handoff: LocalOrder | null = null
+    try {
+      const raw = localStorage.getItem(`3a-store-order-${done.number}`)
+      handoff = raw ? (JSON.parse(raw) as LocalOrder) : null
+    } catch {
+      handoff = null
+    }
+    const storeWhatsApp = getStoreConfig().whatsapp
+    const numberMissing = isPlaceholderWhatsApp(storeWhatsApp)
     return (
       <main className="empty">
         <h1 className="page-title">اتعمل طلبك ✅</h1>
@@ -148,6 +160,22 @@ export default function CheckoutPage() {
         <p>
           الإجمالي المطلوب كاش عند الاستلام: <strong dir="ltr">{done.total} ج.م</strong>
         </p>
+        {handoff && !numberMissing && (
+          <a
+            className="cta-btn block big"
+            href={whatsappOrderHref(storeWhatsApp, handoff)}
+            target="_blank"
+            rel="noreferrer"
+          >
+            ابعت الطلب على واتساب المتجر
+          </a>
+        )}
+        {numberMissing && (
+          <p className="f-error">
+            رقم واتساب المتجر لسه مش متظبط — الطلب محفوظ على الجهاز ده بس ومش هيوصل للمتجر.
+            اكتب رقم الطلب ده وكلّمنا لحد ما الرقم يتظبط.
+          </p>
+        )}
         <p className="hint">
           هنكلّمك على واتساب/تليفونك نأكد الطلب قبل الشحن، والدفع كاش عند الاستلام.
         </p>
