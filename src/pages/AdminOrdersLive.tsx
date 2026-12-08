@@ -273,3 +273,56 @@ export function LiveOrdersBanner() {
     </p>
   )
 }
+
+// مفتاح وضع البيع: ديمو (بانر تجريبي ظاهر) ↔ بيع (كل علامات الديمو تختفي)
+export function StoreModeSwitch() {
+  const [mode, setMode] = useState<'demo' | 'live' | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+
+  useEffect(() => {
+    const sb = supabase
+    if (!sb) return
+    void sb.rpc('store_mode').then(({ data }) => setMode(data === 'live' ? 'live' : 'demo'))
+  }, [])
+
+  const flip = async (next: 'demo' | 'live') => {
+    const sb = supabase
+    if (!sb || busy) return
+    setBusy(true)
+    const { error } = await sb.rpc('set_store_mode', { p_mode: next })
+    setBusy(false)
+    if (error) {
+      setErr(error.message)
+      return
+    }
+    setErr(null)
+    setMode(next)
+  }
+
+  if (mode === null) return null
+  return (
+    <div className="order-card">
+      <div className="order-head">
+        <strong>وضع المتجر</strong>
+        <span className={`badge ${mode === 'live' ? 'st-confirmed' : 'badge-new'}`}>
+          {mode === 'live' ? 'بيع' : 'ديمو'}
+        </span>
+      </div>
+      <p className="hint">
+        {mode === 'live'
+          ? 'المتجر في وضع البيع: بانر الديمو وشارة «تجريبي» مختفيين، وطلب العرض التجريبي مابيتعرضش.'
+          : 'المتجر في وضع الديمو: بانر «نسخة تجريبية» ظاهر للعميل.'}
+      </p>
+      {err && <p className="f-error">{err}</p>}
+      <div className="chip-row">
+        <button type="button" className="chip" disabled={busy || mode === 'demo'} onClick={() => void flip('demo')}>
+          رجّعه ديمو
+        </button>
+        <button type="button" className="chip" disabled={busy || mode === 'live'} onClick={() => void flip('live')}>
+          افتح وضع البيع
+        </button>
+      </div>
+    </div>
+  )
+}
