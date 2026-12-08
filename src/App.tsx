@@ -14,9 +14,11 @@ import { AdminHomePage, AdminOrderDetailPage, AdminOrdersPage, AdminProductsPage
 import AdminOrdersLivePage from './pages/AdminOrdersLive'
 import VersionLine from './components/VersionLine'
 import AdminGate from './components/AdminGate'
+import { useStoreMode } from './lib/storeMode'
 
 function Shell() {
   const cart = useCart()
+  const mode = useStoreMode()
   const [search, setSearch] = useState('')
   const path = location.pathname
   const params = new URLSearchParams(location.search)
@@ -60,13 +62,17 @@ function Shell() {
 
   return (
     <div className="page">
-      {/* بانر الديمو: بيفضل ظاهر لحد ما المنتجات الحقيقية تيجي من عبّودي ويوسف */}
-      <div className="demo-banner" dir="rtl" role="status">
-        نسخة تجريبية — المنتجات والأسعار هنا بيانات ديمو مش منتجات حقيقية، وأي طلب عليها للاختبار بس.
-      </div>
+      {/* بانر الديمو بيختفي لوحده لما مفتاح وضع البيع يتفتح: set_store_mode('live') */}
+      {mode === 'demo' && (
+        <div className="demo-banner" dir="rtl" role="status">
+          نسخة تجريبية — المنتجات والأسعار هنا بيانات ديمو مش منتجات حقيقية، وأي طلب عليها للاختبار بس.
+        </div>
+      )}
       <header className="header">
         <div className="header-row">
-          <a className="logo" href="/">المتجر <span className="demo-chip">تجريبي</span></a>
+          <a className="logo" href="/">
+            المتجر {mode === 'demo' && <span className="demo-chip">تجريبي</span>}
+          </a>
           <button className="cart-btn" type="button" onClick={() => cart.setOpen(true)}>
             السلة <span className="cart-count" dir="ltr">{cart.count}</span>
           </button>

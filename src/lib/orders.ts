@@ -1,6 +1,7 @@
 // أوامر محلية بنفس شكل جداول orders + order_items + order_status_history.
 // بتتقرأ من localStorage (طلبات اتعملت من التشيك أوت) + طلب عرض واحد للاختبار.
 import { cleanEgyptPhone } from './arabic'
+import { getStoreMode } from './storeMode'
 
 export interface OrderHistoryEntry {
   from: string | null
@@ -72,6 +73,8 @@ function demoOrder(): LocalOrder {
 
 // طلب عرض للاختبار بس — بيتزرع مرة واحدة، ومكتوب عليه إنه تجريبي في شاشة التتبع
 export function ensureDemoOrder() {
+  // وضع البيع: مفيش طلب عرض مزروع
+  if (getStoreMode() === 'live') return
   if (!localStorage.getItem(DEMO_KEY)) {
     localStorage.setItem(DEMO_KEY, JSON.stringify(demoOrder()))
   }
@@ -92,6 +95,8 @@ export function loadOrders(): LocalOrder[] {
     if (k && /^3a-store-order-[0-9]+$/.test(k)) {
       try {
         const parsed = JSON.parse(localStorage.getItem(k)!) as LocalOrder
+        // في وضع البيع طلب العرض التجريبي (1001) مابيتعرضش للعميل
+        if (getStoreMode() === 'live' && parsed?.number === '1001') continue
         if (parsed && typeof parsed === 'object' && parsed.number && Array.isArray(parsed.items)) {
           out.push(parsed)
         }
