@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { products, sizeCharts, variantPrice, type Product } from '../data/sample'
+import { sizeCharts, variantPrice, type Product } from '../data/sample'
+import { useCatalog } from '../data/catalog'
 import { useProductImages } from '../data/dbCatalog'
 import ProductCard from '../components/ProductCard'
 import ReviewsSection from '../components/ReviewsSection'
@@ -99,6 +100,7 @@ function SizeGuide({ product, onPick }: { product: Product; onPick: (size: strin
 }
 
 export default function ProductPage({ slug }: { slug: string }) {
+  const { products } = useCatalog()
   const product = products.find((p) => p.slug === slug)
   const cart = useCart()
   const [color, setColor] = useState<string | null>(null)
@@ -110,7 +112,7 @@ export default function ProductPage({ slug }: { slug: string }) {
 
   const similar = useMemo(
     () => (product ? products.filter((p) => p.categorySlug === product.categorySlug && p.id !== product.id).slice(0, 4) : []),
-    [product],
+    [product, products],
   )
 
   if (!product) {

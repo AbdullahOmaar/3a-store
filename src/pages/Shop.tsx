@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
-import { categories, products } from '../data/sample'
+import { useCatalog } from '../data/catalog'
 import ProductCard from '../components/ProductCard'
 import ProductListing from '../components/ProductListing'
 import { matchesQuery } from '../lib/arabic'
 import VersionLine from '../components/VersionLine'
 
 export function HomePage() {
+  const { products, categories, source } = useCatalog()
   const best = useMemo(() => [...products].sort((a, b) => b.sales - a.sales).slice(0, 8), [])
   const fresh = useMemo(
     () => [...products].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 8), [])
@@ -25,6 +26,12 @@ export function HomePage() {
         <a className="cta" href="#new">تسوّق دلوقتي</a>
         <VersionLine />
       </section>
+
+      {source === 'empty' && (
+        <section className="empty">
+          <p>المتجر بيجهز — أول منتج بينزل هنا قريب.</p>
+        </section>
+      )}
 
       <section className="cats-row" aria-label="تسوق حسب القسم">
         {visibleCats.map((c) => (
@@ -67,6 +74,7 @@ export function HomePage() {
 }
 
 export function CategoryPage({ slug }: { slug: string }) {
+  const { products, categories } = useCatalog()
   const cat = categories.find((c) => c.slug === slug)
   if (!cat) return <main className="empty"><p>القسم ده مش موجود</p><a href="/">ارجع للرئيسية</a></main>
   const list = products.filter((p) => p.categorySlug === slug)
@@ -91,6 +99,7 @@ export function CategoryPage({ slug }: { slug: string }) {
 }
 
 export function SearchPage({ query }: { query: string }) {
+  const { products } = useCatalog()
   const [q, setQ] = useState(query)
   const tooShort = q.trim().length === 1
   const results = useMemo(() => {
