@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { effectiveGovernorates, getStoreConfig } from '../data/admin'
 import {
   CANCEL_REASON_LABELS,
@@ -320,30 +320,54 @@ export function TrackPage({ presetNumber }: { presetNumber?: string }) {
 
 // شاشة د5 — «طلباتي» — الضيف بيتوجّه للتتبع، مش بيشوف «مفيش طلبات» كأنه مسجّل فاضي
 export function MyOrdersPage() {
-  const orders = loadOrders().filter((o) => o.number !== '1001')
+  const [orders] = useState<LocalOrder[]>(() => loadOrders().filter((o) => o.number !== '1001'))
+  const [liveStatus, setLiveStatus] = useState<Record<string, string>>({})
+
+  // الحالة الحقيقية بتتقرا من القاعدة لطلبات اتسجلت على السيرفر (نفس دالة التتبع)
+  useEffect(() => {
+    if (!serverConfigured() || !supabase) return
+    let cancelled = false
+    void (async () => {
+      const next: Record<string, string> = {}
+      for (const o of orders) {
+        const { data } = await supabase.rpc('track_order', {
+          p_number: Number(o.number),
+          p_phone: cleanEgyptPhone(o.form.phone),
+        })
+        const st = (data as { status?: string } | null)?.status
+        if (st) next[o.number] = st
+      }
+      if (!cancelled) setLiveStatus(next)
+    })()
+    return () => { cancelled = true }
+  }, [orders])
+
   if (orders.length === 0) {
     return (
       <main className="empty">
         <h1 className="page-title">طلباتي</h1>
-        <p>سجّل دخولك عشان تشوف طلباتك، أو تتبّع طلبك برقم الطلب والموبايل.</p>
+        <p>مفيش طلبات متسجلة على الجهاز ده. لو طلبت من جهاز تاني، تتبّع طلبك برقم الطلب والموبايل.</p>
         <p>
           <a className="cta" href="/track">تتبّع طلبك</a>{' '}
           <a className="cta" href="/">ارجع للمتجر</a>
         </p>
-        <p className="hint">تسجيل الدخول لسه في الدفعة الجاية مع ربط قاعدة البيانات — التتبع شغال من غير حساب.</p>
       </main>
     )
   }
   return (
     <main>
       <h1 className="page-title">طلباتي (على الجهاز ده)</h1>
-      {orders.map((o) => (
-        <a className="order-card" key={o.number} href={`/track?number=${o.number}`}>
-          <div><strong dir="ltr">#{o.number}</strong> — {formatDateTime(o.createdAt)}</div>
-          <div className="hint"><span dir="ltr">{o.items.length}</span> منتج • الإجمالي <span dir="ltr">{o.total} ج.م</span></div>
-          <div><span className="badge badge-new">{STATUS_LABELS[o.status]}</span></div>
-        </a>
-      ))}
+      {orders.map((o) => {
+        const status = liveStatus[o.number] ?? o.status
+        return (
+          <a className="order-card" key={o.number} href={`/track?number=${o.number}`}>
+            <div><strong dir="ltr">#{o.number}</strong> — {formatDateTime(o.createdAt)}</div>
+            <div className="hint"><span dir="ltr">{o.items.length}</span> منتج • الإجمالي <span dir="ltr">{o.total} ج.م</span></div>
+            <div><span className="badge badge-new">{STATUS_LABELS[status] ?? status}</span></div>
+          </a>
+        )
+      })}
+      <p className="hint">الحالة بتتحدّث من المتجر كل ما تفتح الصفحة. لتتبّع طلب من جهاز تاني، استخدم رقم الطلب والموبايل.</p>
     </main>
   )
 }

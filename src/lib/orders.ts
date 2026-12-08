@@ -77,6 +77,12 @@ export function ensureDemoOrder() {
   }
 }
 
+// حفظ طلب اتسجل على القاعدة (create_order) كنسخة على الجهاز، «طلباتي» بتقراها
+// والحالة الحقيقية بتتحدث من القاعدة عن طريق track_order
+export function saveLocalOrder(order: LocalOrder) {
+  localStorage.setItem(`${PREFIX}${order.number}`, JSON.stringify(order))
+}
+
 export function loadOrders(): LocalOrder[] {
   const out: LocalOrder[] = []
   for (let i = 0; i < localStorage.length; i++) {

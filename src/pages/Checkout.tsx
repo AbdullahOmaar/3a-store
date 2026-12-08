@@ -5,6 +5,7 @@ import { effectiveGovernorates, getStoreConfig } from '../data/admin'
 import { recordCouponUse, validateCoupon } from '../data/coupons'
 import CouponField from '../components/CouponField'
 import { serverConfigured, submitOrderToServer } from '../lib/orderSubmit'
+import { saveLocalOrder } from '../lib/orders'
 
 interface FormState {
   name: string
@@ -117,6 +118,30 @@ export default function CheckoutPage() {
         setCouponError(res.error)
         return
       }
+      // الطلب محفوظ على القاعدة، وبنحفظ نسخة على الجهاز كمان عشان «طلباتي»
+      // تظهره لصاحبه من غير حساب (الحالة بتتحدث من القاعدة لما يفتح الصفحة)
+      saveLocalOrder({
+        number: res.number,
+        items: cart.availableItems.map((i) => ({
+          slug: i.slug, name: i.name, emoji: i.emoji, size: i.size, color: i.color, price: i.price, qty: i.qty,
+        })),
+        form: {
+          full_name: form.name,
+          phone: cleanEgyptPhone(form.phone),
+          governorate: form.gov,
+          city: form.city,
+          address: form.address,
+          notes: form.notes,
+        },
+        subtotal: cart.subtotal,
+        couponCode: cart.couponCode ?? undefined,
+        discount: cart.couponDiscount,
+        shipping,
+        total: res.total ?? total,
+        status: 'new',
+        createdAt: new Date().toISOString(),
+        history: [{ from: null, to: 'new', at: new Date().toISOString(), actor: 'system' }],
+      })
       setDone({ number: res.number, total: res.total ?? total })
       cart.clearCart()
       return
