@@ -17,6 +17,7 @@ import {
   type StoreConfig,
 } from '../data/admin'
 import { AdminShell } from './Reports'
+import { LiveOrdersBanner } from './AdminOrdersLive'
 
 const arNum = (n: number) => n.toLocaleString('ar-EG')
 
@@ -44,6 +45,7 @@ export function AdminHomePage() {
   }
   return (
     <AdminShell title="لوحة التحكم">
+      <LiveOrdersBanner />
       <div className="kpi-grid">
         <div className="kpi-card"><strong dir="ltr">{arNum(todayOrders.length)}</strong><span>طلبات النهاردة</span></div>
         <div className="kpi-card"><strong dir="ltr">{arNum(newOrders.length)}</strong><span>جديدة مستنية تأكيد</span></div>

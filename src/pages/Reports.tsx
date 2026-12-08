@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { supabase } from '../lib/supabase'
 import { categories, products } from '../data/sample'
 import { couponStatus, getCoupons } from '../data/coupons'
 import {
@@ -20,15 +21,35 @@ import {
 
 // ---------- هيكل لوحة التقارير (دفعة 5 هتبني لوحة التحكم الكاملة — دي شاشات التقارير بس) ----------
 
-export function AdminShell({ title, children }: { title: string; children: React.ReactNode }) {
+export function AdminShell({ title, children, note }: { title: string; children: React.ReactNode; note?: React.ReactNode }) {
   const alerts = reorderAlerts(sampleOrders).length
+  // عداد الطلبات اللي لسه محدش فتحها — من القاعدة، وبيتحدّث لوحده
+  const [unread, setUnread] = useState(0)
+  useEffect(() => {
+    const sb = supabase
+    if (!sb) return
+    let alive = true
+    const tick = async () => {
+      const { data } = await sb.rpc('admin_unread_orders')
+      if (alive && data != null) setUnread(Number(data))
+    }
+    void tick()
+    const t = setInterval(() => void tick(), 30000)
+    return () => {
+      alive = false
+      clearInterval(t)
+    }
+  }, [])
   return (
     <main>
       <p className="hint">لوحة التحكم</p>
       <h1 className="page-title">{title}</h1>
       <nav className="admin-nav">
         <a href="/admin">الرئيسية</a>
-        <a href="/admin/orders">الطلبات</a>
+        <a href="/admin/orders">
+          طلبات المتجر {unread > 0 && <span className="badge badge-new">{unread}</span>}
+        </a>
+        <a href="/admin/orders/demo">طلبات محلية (ديمو)</a>
         <a href="/admin/products">المنتجات</a>
         <a href="/admin/settings">الإعدادات</a>
         <a href="/admin/reports/sales">المبيعات</a>
@@ -40,7 +61,9 @@ export function AdminShell({ title, children }: { title: string; children: React
         <a href="/admin/abandoned">السلة المتروكة</a>
         <a href="/admin/reviews">التقييمات</a>
       </nav>
-      <p className="hint">البيانات لحد {lastUpdatedText()} — بيانات عرض محسوبة من طلبات تجريبية (المبيعات = المسلّمة بس).</p>
+      <p className="hint">
+        {note ?? `البيانات لحد ${lastUpdatedText()} — بيانات عرض محسوبة من طلبات تجريبية (المبيعات = المسلّمة بس).`}
+      </p>
       {children}
     </main>
   )

@@ -11,6 +11,7 @@ import CouponsAdminPage from './pages/Coupons'
 import AbandonedPage from './pages/Abandoned'
 import ReviewsAdminPage from './pages/Reviews'
 import { AdminHomePage, AdminOrderDetailPage, AdminOrdersPage, AdminProductsPage, AdminSettingsPage } from './pages/Admin'
+import AdminOrdersLivePage from './pages/AdminOrdersLive'
 import VersionLine from './components/VersionLine'
 import AdminGate from './components/AdminGate'
 
@@ -32,7 +33,8 @@ function Shell() {
   else if (path === '/track') page = <TrackPage presetNumber={params.get('number') ?? undefined} />
   else if (path === '/my-orders') page = <MyOrdersPage />
   else if (path === '/admin') page = <AdminHomePage />
-  else if (path === '/admin/orders') page = <AdminOrdersPage />
+  else if (path === '/admin/orders') page = <AdminOrdersLivePage />
+  else if (path === '/admin/orders/demo') page = <AdminOrdersPage />
   else if (path.startsWith('/admin/orders/')) page = <AdminOrderDetailPage number={path.split('/')[3] ?? ''} />
   else if (path === '/admin/products') page = <AdminProductsPage />
   else if (path === '/admin/settings') page = <AdminSettingsPage />
