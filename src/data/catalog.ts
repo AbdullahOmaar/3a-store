@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useStoreMode } from '../lib/storeMode'
 import {
@@ -198,24 +198,25 @@ export function useCatalog(): Catalog {
     }
   }, [])
 
-  if (mode === 'live') {
-    // وضع البيع: منتجات حقيقية فقط، ومفيش رجوع لبيانات العرض
-    const real = (data?.products ?? []).filter((p) => !demoProduct(p))
-    return {
-      products: real,
-      categories: data?.categories ?? sampleCategories,
-      source: real.length ? 'db' : 'empty',
-      loading: loading && !data,
+  return useMemo<Catalog>(() => {
+    if (mode === 'live') {
+      // وضع البيع: منتجات حقيقية فقط، ومفيش رجوع لبيانات العرض
+      const real = (data?.products ?? []).filter((p) => !demoProduct(p))
+      return {
+        products: real,
+        categories: data?.categories ?? sampleCategories,
+        source: real.length ? 'db' : 'empty',
+        loading: loading && !data,
+      }
     }
-  }
-
-  const products = data && data.products.length ? data.products : sampleProducts
-  return {
-    products,
-    categories: data?.categories ?? sampleCategories,
-    source: data && data.products.length ? 'db' : 'sample',
-    loading,
-  }
+    const products = data && data.products.length ? data.products : sampleProducts
+    return {
+      products,
+      categories: data?.categories ?? sampleCategories,
+      source: data && data.products.length ? 'db' : 'sample',
+      loading,
+    }
+  }, [mode, data, loading])
 }
 
 // بعد أي تعديل في المنتجات من لوحة التحكم، لازم الكاش يتمسح

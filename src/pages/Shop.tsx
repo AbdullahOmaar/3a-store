@@ -7,15 +7,15 @@ import VersionLine from '../components/VersionLine'
 
 export function HomePage() {
   const { products, categories, source } = useCatalog()
-  const best = useMemo(() => [...products].sort((a, b) => b.sales - a.sales).slice(0, 8), [])
+  const best = useMemo(() => [...products].sort((a, b) => b.sales - a.sales).slice(0, 8), [products])
   const fresh = useMemo(
-    () => [...products].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 8), [])
+    () => [...products].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 8), [products])
   const offers = useMemo(
     () =>
       products
         .filter((p) => p.priceBefore)
         .sort((a, b) => (1 - b.price / (b.priceBefore ?? b.price)) - (1 - a.price / (a.priceBefore ?? a.price))),
-    [],
+    [products],
   )
   const visibleCats = categories.filter((c) => products.some((p) => p.categorySlug === c.slug))
   return (
@@ -107,12 +107,12 @@ export function SearchPage({ query }: { query: string }) {
     return products.filter(
       (p) => matchesQuery(p.name, q) || matchesQuery(p.description, q) || matchesQuery(p.sku, q),
     )
-  }, [q])
+  }, [q, products])
   const suggestions = useMemo(() => {
     if (q.trim().length < 2) return []
     return products.filter((p) => matchesQuery(p.name, q)).slice(0, 6)
-  }, [q])
-  const best = useMemo(() => [...products].sort((a, b) => b.sales - a.sales).slice(0, 4), [])
+  }, [q, products])
+  const best = useMemo(() => [...products].sort((a, b) => b.sales - a.sales).slice(0, 4), [products])
 
   return (
     <main>
