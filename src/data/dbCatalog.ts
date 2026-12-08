@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 
 // كتالوج القاعدة — بيتستخدم لما المتجر يبقى متوصل بـSupabase.
@@ -64,4 +65,58 @@ export async function resolveGeoIds(
     .maybeSingle()
   if (!c) return null
   return { governorateId: gov.id as string, cityId: c.id as string }
+}
+
+// صور المنتجات الحقيقية من القاعدة (product_images) — لو مفيش صورة، الواجهة بترجع للإيموجي.
+interface ImageRow {
+  url: string
+  is_primary: boolean
+  sort_order: number
+  products: { slug: string } | { slug: string }[]
+}
+
+let imageCache: Record<string, string[]> | null = null
+let imagePending: Promise<Record<string, string[]>> | null = null
+
+export async function loadDbImages(): Promise<Record<string, string[]>> {
+  if (imageCache) return imageCache
+  if (imagePending) return imagePending
+  const sb = supabase
+  if (!sb) return {}
+  imagePending = (async () => {
+    try {
+      const { data, error } = await sb
+        .from('product_images')
+        .select('url, is_primary, sort_order, products!inner(slug, is_visible)')
+        .eq('products.is_visible', true)
+      if (error || !data) return {}
+      const map: Record<string, string[]> = {}
+      for (const r of data as unknown as ImageRow[]) {
+        const prod = Array.isArray(r.products) ? r.products[0] : r.products
+        const slug = prod?.slug
+        if (!slug || !r.url) continue
+        if (!map[slug]) map[slug] = []
+        map[slug].push(r.url)
+      }
+      imageCache = map
+      return map
+    } catch {
+      return {}
+    }
+  })()
+  return imagePending
+}
+
+export function useProductImages(slug: string): string[] {
+  const [map, setMap] = useState<Record<string, string[]> | null>(imageCache)
+  useEffect(() => {
+    let alive = true
+    void loadDbImages().then((m) => {
+      if (alive) setMap(m)
+    })
+    return () => {
+      alive = false
+    }
+  }, [])
+  return map?.[slug] ?? []
 }

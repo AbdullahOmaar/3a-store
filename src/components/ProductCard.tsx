@@ -1,4 +1,5 @@
 import { productTotalStock, type Product } from '../data/sample'
+import { useProductImages } from '../data/dbCatalog'
 
 export function discountPct(p: Product): number | null {
   if (!p.priceBefore) return null
@@ -9,10 +10,15 @@ export function discountPct(p: Product): number | null {
 export default function ProductCard({ p }: { p: Product }) {
   const pct = discountPct(p)
   const out = productTotalStock(p) === 0
+  const imgs = useProductImages(p.slug)
   return (
     <a className="card" href={`/product/${p.slug}`}>
       <div className="card-img">
-        <span className="card-emoji" aria-hidden>{p.emoji}</span>
+        {imgs[0] ? (
+          <img className="card-photo" src={imgs[0]} alt={p.name} loading="lazy" />
+        ) : (
+          <span className="card-emoji" aria-hidden>{p.emoji}</span>
+        )}
         {out ? (
           <span className="badge badge-out">نفد</span>
         ) : pct ? (

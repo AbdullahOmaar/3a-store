@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { products, sizeCharts, variantPrice, type Product } from '../data/sample'
+import { useProductImages } from '../data/dbCatalog'
 import ProductCard from '../components/ProductCard'
 import ReviewsSection from '../components/ReviewsSection'
 import { useCart } from '../store/cart'
@@ -129,7 +130,8 @@ export default function ProductPage({ slug }: { slug: string }) {
     : undefined
   const price = selected ? variantPrice(product, selected) : product.price
   const allOut = product.variants.every((v) => v.stock === 0)
-  const gallery = [product.emoji, '🧵', '📦']
+  const photos = useProductImages(product.slug)
+  const gallery = photos.length ? photos : [product.emoji, '🧵', '📦']
 
   const tryAdd = (goCheckout: boolean) => {
     if (!color) {
@@ -161,7 +163,11 @@ export default function ProductPage({ slug }: { slug: string }) {
     <main className="product-page">
       <div className="gallery">
         <div className="gallery-main">
-          <span className="gallery-emoji" aria-hidden>{gallery[imgIdx]}</span>
+          {photos.length ? (
+            <img className="gallery-photo" src={gallery[imgIdx]} alt={product.name} />
+          ) : (
+            <span className="gallery-emoji" aria-hidden>{gallery[imgIdx]}</span>
+          )}
           {product.priceBefore && <span className="badge badge-sale">خصم</span>}
           {allOut && <span className="badge badge-out">نفد</span>}
           <span className="gallery-count" dir="ltr">{imgIdx + 1} / {gallery.length}</span>
