@@ -210,6 +210,9 @@ a.logo { color: var(--ink); text-decoration: none; margin-inline-end: auto; }
   display: grid; gap: 4px; border: 1px solid var(--line); border-radius: 14px;
   padding: 14px; margin-block: 10px; color: var(--ink); text-decoration: none;
 }
+.order-card .badge {
+  position: static; justify-self: start; margin-top: 2px; padding: 2px 10px;
+}
 .footer a { color: var(--muted); }
 
 /* ==== تقارير P1 (دفعة 8) ==== */
