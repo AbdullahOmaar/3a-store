@@ -11,6 +11,8 @@ import {
 } from '../data/settings'
 import { cleanEgyptPhone, egyptPhoneError } from '../lib/arabic'
 import { findOrderForTracking, formatDateTime, loadOrders, type LocalOrder } from '../lib/orders'
+import { serverConfigured } from '../lib/orderSubmit'
+import { supabase } from '../lib/supabase'
 import { storeWhatsAppHref } from '../lib/whatsapp'
 
 // زرار الواتساب بيظهر بس لو فيه رقم حقيقي متظبط — غير كده مفيش زرار أصلًا
@@ -198,27 +200,104 @@ export function OrderDetails({ order }: { order: LocalOrder }) {
   )
 }
 
+// شكل الطلب الراجع من دالة track_order على القاعدة (الطلب الحقيقي، مش المحلي)
+interface ServerOrder {
+  number: number
+  status: string
+  created_at: string
+  subtotal: number
+  discount: number
+  shipping_fee: number
+  total: number
+  address: string | null
+  governorate: string | null
+  city: string | null
+  items: { name: string; size: string; color: string; qty: number; unit_price: number }[]
+  history: { to_status: string; at: string }[]
+}
+
+function ServerOrderDetails({ order }: { order: ServerOrder }) {
+  const terminal = TERMINAL_STATUSES.includes(order.status) || order.status === 'delivery_failed'
+  const currentIdx = TRACK_STEPS.indexOf(order.status)
+  return (
+    <div>
+      <div className="summary-box">
+        <div className="sum-row"><span>رقم الطلب</span><strong dir="ltr">#{order.number}</strong></div>
+        <div className="sum-row"><span>الحالة</span><strong>{STATUS_LABELS[order.status] ?? order.status}</strong></div>
+        <div className="sum-row"><span>التاريخ</span><span>{formatDateTime(order.created_at)}</span></div>
+        {order.items.map((i, idx) => (
+          <div className="cart-line" key={`${i.name}-${i.size}-${i.color}-${idx}`}>
+            <div className="cart-line-main">
+              <div>{i.name}</div>
+              <div className="hint">مقاس {i.size} • {i.color} • <span dir="ltr">×{i.qty}</span></div>
+            </div>
+            <span dir="ltr">{Number(i.unit_price) * i.qty} ج.م</span>
+          </div>
+        ))}
+        <div className="sum-row"><span>الإجمالي الفرعي</span><span dir="ltr">{order.subtotal} ج.م</span></div>
+        {Number(order.discount) > 0 && (
+          <div className="sum-row"><span>الخصم</span><span dir="ltr">{order.discount} ج.م</span></div>
+        )}
+        <div className="sum-row"><span>الشحن</span><span dir="ltr">{Number(order.shipping_fee) === 0 ? 'مجاني' : `${order.shipping_fee} ج.م`}</span></div>
+        <div className="sum-row total"><span>الإجمالي</span><span dir="ltr">{order.total} ج.م</span></div>
+        {(order.address || order.city || order.governorate) && (
+          <div className="sum-row"><span>العنوان</span><span>{[order.address, order.city, order.governorate].filter(Boolean).join('، ')}</span></div>
+        )}
+      </div>
+      <h2>تتبّع طلبك</h2>
+      <ol className="timeline">
+        {TRACK_STEPS.map((s, i) => {
+          const entry = [...order.history].reverse().find((h) => h.to_status === s)
+          const reached = currentIdx >= 0 && i <= currentIdx
+          return (
+            <li key={s} className={reached ? 'done' : ''}>
+              <strong>{STATUS_LABELS[s]}</strong>
+              <span className="hint">{entry ? formatDateTime(entry.at) : '—'}</span>
+            </li>
+          )
+        })}
+      </ol>
+      {terminal && <p className="f-error">الطلب {STATUS_LABELS[order.status] ?? order.status}</p>}
+    </div>
+  )
+}
+
 // شاشة د4 — تتبع الطلب من غير تسجيل دخول
 export function TrackPage({ presetNumber }: { presetNumber?: string }) {
   const [number, setNumber] = useState(presetNumber ?? '')
   const [phone, setPhone] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [order, setOrder] = useState<LocalOrder | null>(null)
-  const [tried, setTried] = useState(false)
+  const [serverOrder, setServerOrder] = useState<ServerOrder | null>(null)
+  const [busy, setBusy] = useState(false)
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (busy) return
     if (!number.trim()) return setError('اكتب رقم الطلب')
-    if (!/^[0-9]{3,}$/.test(number.trim())) return setError('رقم الطلب شكله مش صح — راجعه من رسالة التأكيد')
+    if (!/^[0-9]{1,9}$/.test(number.trim())) return setError('رقم الطلب أرقام بس — زي اللي في رسالة التأكيد')
     const pe = egyptPhoneError(phone)
     if (pe) return setError(pe)
-    const found = findOrderForTracking(number.trim(), phone)
-    setTried(true)
-    if (!found) return setError('البيانات دي مش متطابقة مع أي طلب — راجع رقم الطلب والموبايل')
     setError(null)
+    // الطلب الحقيقي بيتسجل على القاعدة، فالتتبع لازم يسأل القاعدة — مش ذاكرة المتصفح
+    if (serverConfigured() && supabase) {
+      setBusy(true)
+      const { data, error: rpcError } = await supabase.rpc('track_order', {
+        p_number: Number(number.trim()),
+        p_phone: cleanEgyptPhone(phone),
+      })
+      setBusy(false)
+      if (rpcError) return setError(rpcError.message)
+      if (!data) return setError('البيانات دي مش متطابقة مع أي طلب — راجع رقم الطلب والموبايل')
+      setServerOrder(data as ServerOrder)
+      return
+    }
+    const found = findOrderForTracking(number.trim(), phone)
+    if (!found) return setError('البيانات دي مش متطابقة مع أي طلب — راجع رقم الطلب والموبايل')
     setOrder(found)
   }
 
+  if (serverOrder) return <main><h1 className="page-title">تتبّع الطلب #{serverOrder.number}</h1><ServerOrderDetails order={serverOrder} /></main>
   if (order) return <main><h1 className="page-title">تتبّع الطلب #{order.number}</h1><OrderDetails order={order} /></main>
 
   return (
@@ -233,9 +312,8 @@ export function TrackPage({ presetNumber }: { presetNumber?: string }) {
           <input type="tel" dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} />
         </label>
         {error && <div className="f-error">{error}</div>}
-        <button type="submit" className="cta-btn block">تتبّع</button>
+        <button type="submit" className="cta-btn block" disabled={busy}>{busy ? 'بنشوف الطلب…' : 'تتبّع'}</button>
       </form>
-      {tried && !error && <p className="hint">…</p>}
     </main>
   )
 }
